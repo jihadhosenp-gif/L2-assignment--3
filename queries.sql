@@ -16,3 +16,18 @@ inner join events e
     on b.event_id = e.id
 order by b.id asc;
 
+// Query 2: Events with No Booking History //
+// Find events that have never received a booking //
+
+select
+    e.id as event_id,
+    e.title,
+    e.category
+from events e
+where not exists (
+    select 1
+    from bookings b
+    where b.event_id = e.id
+)
+order by e.id asc;
+
