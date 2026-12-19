@@ -31,3 +31,17 @@ where not exists (
 )
 order by e.id asc;
 
+
+// Query 3: Upcoming Tech Events //
+// Find upcoming tech events with available seats and order them by event date and ID //
+
+select
+    id as event_id,
+    title,
+    available_seats,
+    price
+from events
+where category = 'tech'
+and available_seats >= 1
+and event_date >= '2027-02-01 09:00:00+06'
+order by  event_date asc, id asc;
