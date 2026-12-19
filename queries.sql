@@ -1,4 +1,4 @@
-//Query 1: Booking Histo//
+//Query 1: Booking History //
 
 
 select
@@ -45,3 +45,21 @@ where category = 'tech'
 and available_seats >= 1
 and event_date >= '2027-02-01 09:00:00+06'
 order by  event_date asc, id asc;
+
+
+// Query 4: Event Booking Summary //
+// Find events with more than 2 confirmed bookings and summarize their booking information //
+
+select
+    e.id as event_id,
+    e.title,
+    count(b.id) as confirmed_bookings,
+    sum(b.tickets_booked) as tickets_sold,
+    sum(b.total_price) as revenue
+from events e
+inner join bookings b
+    on  e.id = b.event_id
+where b.status = 'confirmed'
+group by e.id, e.title
+having count(b.id) > 2
+order by revenue desc, e.id asc;
