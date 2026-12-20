@@ -1,16 +1,35 @@
-# EventHive – Database Design & SQL Queries
+# EventHive – Event Management & Ticket Booking System
 
-## About the Project
+> **Assignment 3 – Database Design & SQL Queries**  
+> A PostgreSQL database project for managing events and ticket bookings.
 
-EventHive is an Event Management and Ticket Booking Database System.
+## Project Overview
 
-This project is created using PostgreSQL. It stores user information, event details, and ticket booking information.
+EventHive is a PostgreSQL database project for an event management and ticket booking system.
 
-## Technologies Used
+It stores user, event, and booking information. It also helps find booking history, events without bookings, available tech events, and booking reports.
 
-- PostgreSQL
-- SQL
-- Mermaid (ER Diagram)
+The project uses three related tables and four SQL queries.
+
+---
+
+## Design Considerations
+
+- The database has three tables: users, events, and bookings.
+- One user can organize multiple events.
+- One user can make multiple bookings.
+- One event can have multiple bookings.
+- User roles are attendee and organizer.
+- Booking status can be confirmed or cancelled.
+- An organizer cannot book their own event.
+- Confirmed bookings reduce available seats.
+- Cancelled bookings restore available seats.
+- Booking price is saved at booking time and does not change if the event price changes later.
+- Passwords are stored as hashed values.
+- Every table has `created_at` and `updated_at` timestamps.
+- Triggers automatically update the `updated_at` field.
+
+---
 
 ## Database Setup
 
@@ -20,9 +39,15 @@ This project is created using PostgreSQL. It stores user information, event deta
 CREATE DATABASE eventhive_db;
 ```
 
-### 2. Create Updated_at Function
+### 2. Connect to Database
 
-This function automatically updates the `updated_at` time when any record is changed.
+```sql
+\c eventhive_db
+```
+
+### 3. Create Updated_at Function
+
+This function automatically updates the `updated_at` field when a record changes.
 
 ```sql
 CREATE OR REPLACE FUNCTION update_timestamp()
@@ -34,7 +59,7 @@ END;
 $$ LANGUAGE plpgsql;
 ```
 
-### 3. Create Triggers
+### 4. Create Triggers
 
 These triggers update the `updated_at` field in all three tables.
 
@@ -55,120 +80,168 @@ FOR EACH ROW
 EXECUTE FUNCTION update_timestamp();
 ```
 
-**Note:** The three tables must be created before running the trigger code. Table creation code is not included here.
+**Note:** The three tables must be created before running the trigger code.
+
+---
 
 ## Database Tables
 
-This project has three tables:
-
-### 1. Users
+### 1. Users Table
 
 Stores user information.
 
-- `id` – User ID
-- `name` – User name
-- `email` – User email
-- `password` – Hashed password
-- `role` – attendee or organizer
-- `created_at` – Creation time
-- `updated_at` – Update time
+**Attributes:**
 
-### 2. Events
+- `id` – Primary Key, auto-generated
+- `name` – User name (required)
+- `email` – Unique email (required)
+- `password` – Hashed password (required)
+- `role` – attendee or organizer (default: attendee)
+- `created_at` – Creation time
+- `updated_at` – Last update time
+
+### 2. Events Table
 
 Stores event information.
 
-- `id` – Event ID
-- `title` – Event name
-- `description` – Event details
-- `category` – Event category
+**Attributes:**
+
+- `id` – Primary Key, auto-generated
+- `title` – Event title (required, not unique)
+- `description` – Event details (required)
+- `category` – Event category (required)
 - `event_date` – Event date and time
 - `location` – Event location
-- `total_seats` – Total seats
-- `available_seats` – Available seats
-- `price` – Ticket price
-- `organizer_id` – Organizer ID
+- `total_seats` – Total seats (greater than 0)
+- `available_seats` – Available seats (0 to total seats)
+- `price` – Ticket price (0 or more)
+- `organizer_id` – Foreign Key referencing Users
 - `created_at` – Creation time
-- `updated_at` – Update time
+- `updated_at` – Last update time
 
-### 3. Bookings
+### 3. Bookings Table
 
 Stores ticket booking information.
 
-- `id` – Booking ID
-- `event_id` – Event ID
-- `attendee_id` – User ID
-- `tickets_booked` – Number of tickets
-- `total_price` – Total price
-- `status` – confirmed or cancelled
+**Attributes:**
+
+- `id` – Primary Key, auto-generated
+- `event_id` – Foreign Key referencing Events
+- `attendee_id` – Foreign Key referencing Users
+- `tickets_booked` – Number of tickets (at least 1)
+- `total_price` – Total booking price
+- `status` – confirmed or cancelled (default: confirmed)
 - `created_at` – Creation time
-- `updated_at` – Update time
+- `updated_at` – Last update time
 
-## Relationships
+---
 
-1. One user can organize many events.
-2. One user can make many bookings.
-3. One event can have many bookings.
-4. Users and Events have a many-to-many booking relationship through the Bookings table.
+## Table Relationships
 
-## Main Rules
+| Relationship | Type | Meaning |
+|---|---|---|
+| Users → Events | 1:N | One user can organize many events. |
+| Users → Bookings | 1:N | One user can make many bookings. |
+| Events → Bookings | 1:N | One event can have many bookings. |
+| Users ↔ Events | M:N | Users can book many events through the Bookings table. |
 
-- Every table has a Primary Key.
-- User email must be unique.
-- User role can be attendee or organizer.
-- Default user role is attendee.
-- Event seats must be greater than zero.
-- Available seats cannot be negative.
-- Ticket price cannot be negative.
-- Every event must have an organizer.
-- Every booking must have a valid user and event.
-- At least one ticket must be booked.
-- Booking status can be confirmed or cancelled.
-- Confirmed bookings reduce available seats.
-- Cancelled bookings restore available seats.
-- Organizers cannot book their own events.
-- Cancelled bookings are not included in total sales and revenue.
+---
 
-## SQL Queries
+## ERD (Entity Relationship Diagram)
 
-This project includes four SQL queries.
+The ERD shows the three tables and how they are connected through Primary Keys and Foreign Keys.
 
-### Query 1: Booking History
+**ERD Link:** Add your ER Diagram link here.
 
-Shows all bookings with user and event information.
+---
 
-**Used:** INNER JOIN, ORDER BY
+## queries.sql Explanation
 
-### Query 2: Events Without Bookings
+The `queries.sql` file contains four SQL queries.
 
-Shows events that have never been booked.
+### Query 1: INNER JOIN
 
-**Used:** NOT EXISTS, WHERE, ORDER BY
+**Requirement:**
 
-### Query 3: Available Tech Events
+Show all bookings with the user's name and event information, including cancelled bookings.
 
-Shows available tech events from February 1, 2027.
+**Explanation:**
 
-**Used:** WHERE, AND, ORDER BY
+INNER JOIN connects the bookings table with users and events.
 
-### Query 4: Event Booking Summary
+It shows booking ID, user name, event title, tickets, total price, and booking status.
 
-Shows events with more than two confirmed bookings, total tickets sold, and total revenue.
+ORDER BY sorts the results by booking ID.
 
-**Used:** WHERE, GROUP BY, HAVING, COUNT, SUM, ORDER BY
+### Query 2: NOT EXISTS
+
+**Requirement:**
+
+Find events that have never been booked.
+
+**Explanation:**
+
+NOT EXISTS checks whether an event has any booking record.
+
+If an event has no booking history, it appears in the result.
+
+Cancelled bookings also count as booking history.
+
+### Query 3: WHERE
+
+**Requirement:**
+
+Find tech events with available seats that start on or after February 1, 2027, at 09:00 (+06:00).
+
+**Explanation:**
+
+WHERE checks the event category, available seats, and event date.
+
+AND combines the conditions.
+
+ORDER BY sorts events by date and event ID.
+
+### Query 4: GROUP BY and HAVING
+
+**Requirement:**
+
+Find events with more than two confirmed bookings and show the number of bookings, tickets sold, and total revenue.
+
+**Explanation:**
+
+WHERE selects only confirmed bookings.
+
+GROUP BY groups bookings by event.
+
+COUNT calculates the number of bookings.
+
+SUM calculates total tickets and revenue.
+
+HAVING shows events with more than two confirmed bookings.
+
+ORDER BY sorts events by revenue from highest to lowest.
+
+---
+
+## Key Features
+
+- Three-table database design.
+- Primary Keys and Foreign Keys.
+- Unique and CHECK constraints.
+- Automatic timestamps using triggers.
+- Event and ticket booking management.
+- Booking history.
+- Four SQL queries using JOIN, NOT EXISTS, WHERE, GROUP BY, HAVING, COUNT, and SUM.
 
 
 
-## What I Learned
+---
 
-- Creating a PostgreSQL database.
-- Working with tables and relationships.
-- Using Primary Keys and Foreign Keys.
-- Applying database rules and constraints.
-- Creating functions and triggers.
-- Writing SQL queries.
-- Using JOIN, GROUP BY, and HAVING.
+## Conclusion
 
+EventHive shows how PostgreSQL can be used to manage users, events, and ticket bookings.
 
+Through this project, I learned about database design, table relationships, constraints, triggers, and SQL queries.
 
-**Name:** Your Name
+---
 
